@@ -2,6 +2,7 @@ import * as stream from 'stream'
 import {realpath} from 'fs/promises'
 import * as archiver from 'archiver'
 import * as core from '@actions/core'
+import * as io from '@actions/io'
 import {UploadZipSpecification} from './upload-zip-specification'
 import {getUploadChunkSize} from '../shared/config'
 
@@ -49,6 +50,16 @@ export async function createZipUploadStream(
         sourcePath = await realpath(file.sourcePath)
       }
 
+      if !file.sourcePath.endsWith(".zip") {
+        // Add the file to the zip
+        zip.file(sourcePath, {
+          name: file.destinationPath
+        })
+      } else {
+        // File is already zipped, just copy it.
+        await io.cp(sourcePath, file.destinationPath)
+      }
+      
       // Add the file to the zip
       zip.file(sourcePath, {
         name: file.destinationPath
